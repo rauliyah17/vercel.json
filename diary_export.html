@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>My Diary</title>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:Georgia,serif;background:#fff;color:#1a1a1a;min-height:100vh}
+    textarea:focus,input:focus{outline:none}
+    ::-webkit-scrollbar{width:3px}
+    ::-webkit-scrollbar-thumb{background:#e5e5e5;border-radius:4px}
+    button{font-family:Georgia,serif;cursor:pointer}
+    @keyframes pulse{0%,100%{opacity:.3}50%{opacity:1}}
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect } = React;
+
+const T = {
+  en: {
+    appName:"My Diary", tagline:"Choose the word that fits best.", heading:"How are you feeling?",
+    history:"History", trends:"Trends", back:"Back", next:"Continue", done:"Done",
+    save:"Save Entry", saving:"Saving...", saved:"Saved",
+    beforeYouGo:"Before you go", findingSomething:"Finding something for you", thinking:"Thinking",
+    freeWrite:"Write freely here...", setPassword:"Set Password", removePassword:"Remove Password",
+    noEntries:"No entries yet", noEntriesDesc:"Start writing your first diary entry.",
+    locked:"History is locked", lockedDesc:"Enter your password to continue.",
+    unlock:"Unlock", forgotPassword:"Forgot password?", wrongPassword:"Incorrect password. Try again.",
+    areYouSure:"Are you sure?", areYouSureDesc:"This will permanently delete all your diary entries and remove your password.",
+    cannotUndo:"This cannot be undone.", deleteEverything:"Delete Everything", cancel:"Cancel",
+    createPassword:"Set a password", createPasswordDesc:"Your history will be locked behind this password.",
+    savePassword:"Set Password", confirmPassword:"Confirm password", choosePassword:"Choose a password",
+    passwordShort:"Password must be at least 4 characters.", passwordMismatch:"Passwords don't match.",
+    notEnoughData:"Not enough data", notEnoughDataDesc:"Write at least 2 entries to see your mood trends.",
+    moodScore:"Mood score", mostFrequent:"Most frequent", allMoods:"All moods",
+    entries:"entries", recommendation:"Recommendation", loading:"Loading...", times:"times", time:"time",
+    deleteEntry:"Delete", pastEntries:"Past Entries",
+  },
+  id: {
+    appName:"Buku Harianku", tagline:"Pilih kata yang paling menggambarkan perasaanmu.", heading:"Apa yang kamu rasakan?",
+    history:"Riwayat", trends:"Tren", back:"Kembali", next:"Lanjut", done:"Selesai",
+    save:"Simpan Catatan", saving:"Menyimpan...", saved:"Tersimpan",
+    beforeYouGo:"Sebelum kamu pergi", findingSomething:"Mencari sesuatu untukmu", thinking:"Sedang berpikir",
+    freeWrite:"Tulis dengan bebas di sini...", setPassword:"Buat Kata Sandi", removePassword:"Hapus Kata Sandi",
+    noEntries:"Belum ada catatan", noEntriesDesc:"Mulai tulis catatan harian pertamamu.",
+    locked:"Riwayat terkunci", lockedDesc:"Masukkan kata sandimu untuk melanjutkan.",
+    unlock:"Buka Kunci", forgotPassword:"Lupa kata sandi?", wrongPassword:"Kata sandi salah. Coba lagi.",
+    areYouSure:"Apakah kamu yakin?", areYouSureDesc:"Ini akan menghapus semua catatan harian dan kata sandimu secara permanen.",
+    cannotUndo:"Tindakan ini tidak dapat dibatalkan.", deleteEverything:"Hapus Semua", cancel:"Batal",
+    createPassword:"Buat kata sandi", createPasswordDesc:"Riwayatmu akan terkunci dengan kata sandi ini.",
+    savePassword:"Simpan Kata Sandi", confirmPassword:"Konfirmasi kata sandi", choosePassword:"Buat kata sandi",
+    passwordShort:"Kata sandi minimal 4 karakter.", passwordMismatch:"Kata sandi tidak cocok.",
+    notEnoughData:"Data belum cukup", notEnoughDataDesc:"Tulis minimal 2 catatan untuk melihat tren suasana hatimu.",
+    moodScore:"Skor suasana hati", mostFrequent:"Paling sering", allMoods:"Semua suasana hati",
+    entries:"catatan terakhir", recommendation:"Rekomendasi", loading:"Memuat...", times:"kali", time:"kali",
+    deleteEntry:"Hapus", pastEntries:"Catatan Lalu",
+  }
+};
+
+const MOODS = {
+  en:[
+    {label:"Happy",color:"#f59e0b"},{label:"Calm",color:"#60a5fa"},{label:"Grateful",color:"#a78bfa"},
+    {label:"Excited",color:"#f97316"},{label:"Hopeful",color:"#10b981"},{label:"Anxious",color:"#94a3b8"},
+    {label:"Tired",color:"#84cc16"},{label:"Sad",color:"#6366f1"},{label:"Angry",color:"#ef4444"},{label:"Confused",color:"#ec4899"},
+  ],
+  id:[
+    {label:"Senang",color:"#f59e0b"},{label:"Tenang",color:"#60a5fa"},{label:"Bersyukur",color:"#a78bfa"},
+    {label:"Semangat",color:"#f97316"},{label:"Penuh Harap",color:"#10b981"},{label:"Cemas",color:"#94a3b8"},
+    {label:"Lelah",color:"#84cc16"},{label:"Sedih",color:"#6366f1"},{label:"Marah",color:"#ef4444"},{label:"Bingung",color:"#ec4899"},
+  ]
+};
+
+const FIRST_PROMPT = {
+  en:{
+    Happy:"What's making you feel happy right now?", Calm:"What's brought you to this place of calm today?",
+    Grateful:"What's on your mind that you feel grateful for?", Excited:"What is it that has you feeling excited?",
+    Hopeful:"What are you feeling hopeful about?", Anxious:"What's sitting on your mind right now that feels heavy?",
+    Tired:"What's been weighing on you and draining your energy?", Sad:"What's been making you feel sad?",
+    Angry:"What happened that's making you feel angry?", Confused:"What's been feeling unclear or unsettled for you lately?",
+  },
+  id:{
+    Senang:"Apa yang membuatmu merasa senang hari ini?", Tenang:"Apa yang membawamu ke perasaan tenang ini?",
+    Bersyukur:"Hal apa yang sedang ada di pikiranmu dan kamu syukuri?", Semangat:"Apa yang membuatmu merasa begitu bersemangat?",
+    "Penuh Harap":"Apa yang sedang kamu harapkan saat ini?", Cemas:"Apa yang sedang terasa berat di pikiranmu sekarang?",
+    Lelah:"Apa yang sudah menguras tenaga dan pikiranmu?", Sedih:"Apa yang membuat kamu merasa sedih belakangan ini?",
+    Marah:"Apa yang terjadi sehingga kamu merasa marah?", Bingung:"Hal apa yang terasa tidak jelas atau mengganggu pikiranmu?",
+  }
+};
+
+const MOOD_SCORE = {
+  Happy:9,Excited:8,Grateful:8,Hopeful:7,Calm:7,Confused:5,Tired:4,Anxious:3,Sad:2,Angry:2,
+  Senang:9,Semangat:8,Bersyukur:8,"Penuh Harap":7,Tenang:7,Bingung:5,Lelah:4,Cemas:3,Sedih:2,Marah:2,
+};
+
+// ── STORAGE (localStorage) ─────────────────────────────────────
+const storage = {
+  get:(k)=>{ try{ const v=localStorage.getItem(k); return v?{value:v}:null; }catch{return null;} },
+  set:(k,v)=>{ try{ localStorage.setItem(k,String(v)); }catch{} },
+  delete:(k)=>{ try{ localStorage.removeItem(k); }catch{} },
+};
+
+// ── API ────────────────────────────────────────────────────────
+async function callClaude(apiKey, system, user) {
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method:"POST",
+      headers:{
+        "Content-Type":"application/json",
+        "x-api-key": apiKey,
+        "anthropic-version":"2023-06-01",
+        "anthropic-dangerous-direct-browser-access":"true",
+      },
+      body: JSON.stringify({ model:"claude-sonnet-4-20250514", max_tokens:1000, system, messages:[{role:"user",content:user}] }),
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message);
+    return data.content?.[0]?.text?.trim() || "";
+  } catch(e) { console.error("API error:", e); return ""; }
+}
+
+// ── SVG LINE CHART ─────────────────────────────────────────────
+function LineChart({ data }) {
+  if (!data || data.length < 2) return null;
+  const W=400, H=120, pL=8, pR=8, pT=8, pB=20;
+  const cW=W-pL-pR, cH=H-pT-pB, n=data.length;
+  const xOf = i => pL+(i/(n-1))*cW;
+  const yOf = v => pT+cH-((Math.min(Math.max(v,1),10)-1)/9)*cH;
+  const d = data.map((p,i)=>`${i===0?"M":"L"}${xOf(i).toFixed(1)} ${yOf(p.score).toFixed(1)}`).join(" ");
+  const lbls = new Set([0,n-1]);
+  const step = Math.max(1,Math.floor((n-1)/3));
+  for(let i=step;i<n-1;i+=step) lbls.add(i);
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} style={{width:"100%",height:150,display:"block"}}>
+      {[3,5,7].map(v=><line key={v} x1={pL} x2={W-pR} y1={yOf(v)} y2={yOf(v)} stroke="#f0f0f0" strokeWidth="1"/>)}
+      <path d={d} fill="none" stroke="#1a1a1a" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+      {data.map((p,i)=><circle key={i} cx={xOf(i)} cy={yOf(p.score)} r="3" fill="#1a1a1a"/>)}
+      {data.map((p,i)=>lbls.has(i)&&(
+        <text key={i} x={xOf(i)} y={H-3} textAnchor={i===0?"start":i===n-1?"end":"middle"} fontSize="9" fill="#bbb">{p.date}</text>
+      ))}
+    </svg>
+  );
+}
+
+// ── API KEY SETUP ──────────────────────────────────────────────
+function ApiKeySetup({ onSet }) {
+  const [key,setKey]=useState(""), [error,setError]=useState("");
+  const save = () => {
+    if (!key.trim().startsWith("sk-ant-")){ setError("Please enter a valid Anthropic API key (starts with sk-ant-)."); return; }
+    onSet(key.trim());
+  };
+  return (
+    <div style={{minHeight:"100vh",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:"32px 24px",fontFamily:"Georgia,serif"}}>
+      <h1 style={{fontSize:22,fontWeight:"bold",marginBottom:8}}>Welcome to My Diary</h1>
+      <p style={{color:"#aaa",fontSize:13,marginBottom:8,textAlign:"center",maxWidth:360,lineHeight:1.7}}>This app uses the Anthropic API to generate personalized journal prompts and recommendations.</p>
+      <p style={{color:"#aaa",fontSize:13,marginBottom:32,textAlign:"center",maxWidth:360,lineHeight:1.7}}>Enter your Anthropic API key below. It stays on your device only.</p>
+      <div style={{width:"100%",maxWidth:360}}>
+        <input type="password" value={key} onChange={e=>{setKey(e.target.value);setError("");}} onKeyDown={e=>e.key==="Enter"&&save()} placeholder="sk-ant-..."
+          style={{width:"100%",border:"none",borderBottom:"1px solid #e5e5e5",padding:"10px 0",fontSize:14,fontFamily:"Georgia,serif",background:"transparent",color:"#1a1a1a",marginBottom:8}}/>
+        {error&&<p style={{fontSize:12,color:"#ef4444",marginBottom:8}}>{error}</p>}
+        <button onClick={save} style={{marginTop:16,background:"#1a1a1a",color:"#fff",border:"none",borderRadius:8,padding:"10px 26px",fontSize:12,fontWeight:600}}>Get Started</button>
+        <p style={{fontSize:11,color:"#bbb",marginTop:16}}>Get your key at <a href="https://console.anthropic.com" target="_blank" rel="noreferrer" style={{color:"#6366f1"}}>console.anthropic.com</a></p>
+      </div>
+    </div>
+  );
+}
+
+// ── LANG SELECT ────────────────────────────────────────────────
+function LangSelect({ onSelect }) {
+  return (
+    <div style={{minHeight:"100vh",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",fontFamily:"Georgia,serif"}}>
+      <h1 style={{fontSize:22,fontWeight:"bold",marginBottom:8,letterSpacing:-0.5}}>My Diary</h1>
+      <p style={{color:"#aaa",fontSize:13,marginBottom:40}}>Choose your language / Pilih bahasa kamu</p>
+      <div style={{display:"flex",gap:14}}>
+        {[["en","English"],["id","Bahasa Indonesia"]].map(([code,label])=>(
+          <button key={code} onClick={()=>onSelect(code)} style={{padding:"14px 28px",border:"1px solid #ebebeb",borderRadius:10,background:"#fff",fontSize:14,fontWeight:500,color:"#1a1a1a",transition:"background 0.15s"}}
+          onMouseEnter={e=>{e.currentTarget.style.background="#fafafa";e.currentTarget.style.boxShadow="0 2px 12px rgba(0,0,0,0.07)";}}
+          onMouseLeave={e=>{e.currentTarget.style.background="#fff";e.currentTarget.style.boxShadow="none";}}
+          >{label}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Dots() {
+  return <span style={{display:"inline-flex",gap:4,alignItems:"center",marginLeft:6}}>{[0,1,2].map(i=><span key={i} style={{width:5,height:5,borderRadius:"50%",background:"#aaa",display:"inline-block",animation:`pulse 1.2s ease-in-out ${i*0.2}s infinite`}}/>)}</span>;
+}
+
+function HomeView({ t, moods, onSelect }) {
+  return (
+    <div>
+      <h1 style={{fontSize:26,fontWeight:"bold",marginBottom:6,letterSpacing:-0.5}}>{t.heading}</h1>
+      <p style={{color:"#aaa",fontSize:13,marginBottom:36}}>{t.tagline}</p>
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+        {moods.map(m=>(
+          <button key={m.label} onClick={()=>onSelect(m)} style={{padding:"14px 18px",textAlign:"left",border:"1px solid #ebebeb",borderRadius:10,background:"#fff",fontSize:13,color:"#1a1a1a",fontWeight:500,borderLeft:`3px solid ${m.color}`,transition:"background 0.15s,box-shadow 0.15s"}}
+          onMouseEnter={e=>{e.currentTarget.style.background="#fafafa";e.currentTarget.style.boxShadow="0 2px 12px rgba(0,0,0,0.06)";}}
+          onMouseLeave={e=>{e.currentTarget.style.background="#fff";e.currentTarget.style.boxShadow="none";}}
+          >{m.label}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function WriteView({ t, mood, prompts, answers, step, onNext, onFinish, onSave, saving, saved, loadingPrompt, recommendation, loadingRec, onBack, lang }) {
+  const [current,setCurrent]=useState("");
+  const isDone = recommendation!==""||loadingRec;
+  const dateStr = new Date().toLocaleDateString(lang==="id"?"id-ID":"en-US",{weekday:"long",month:"long",day:"numeric"});
+  useEffect(()=>{setCurrent("");},[step]);
+  const go = () => { if (!current.trim()) return; step<2?onNext(current):onFinish(current); };
+  if (!mood) return null;
+  return (
+    <div>
+      <button onClick={onBack} style={{background:"none",border:"none",color:"#aaa",fontSize:12,marginBottom:28,padding:0}}>{t.back}</button>
+      <div style={{marginBottom:28}}>
+        <div style={{display:"inline-block",padding:"4px 14px",borderRadius:99,background:"#f5f5f5",fontSize:12,fontWeight:600,color:mood.color,marginBottom:10}}>{mood.label}</div>
+        <p style={{color:"#bbb",fontSize:11}}>{dateStr}</p>
+      </div>
+      <div style={{display:"flex",gap:6,marginBottom:32}}>
+        {[0,1,2].map(i=><div key={i} style={{height:2,flex:1,borderRadius:99,background:i<step||isDone?mood.color:i===step&&!isDone?mood.color+"66":"#ebebeb",transition:"background 0.4s"}}/>)}
+      </div>
+      {!isDone ? (
+        <>
+          {loadingPrompt?<p style={{fontSize:15,color:"#bbb",marginBottom:18}}>{t.thinking}<Dots/></p>
+            :<p style={{fontSize:16,fontWeight:600,marginBottom:18,lineHeight:1.6,color:"#1a1a1a"}}>{prompts[step]}</p>}
+          {step>0&&answers.length>0&&<div style={{borderLeft:"2px solid #f0f0f0",paddingLeft:14,marginBottom:20}}><p style={{fontSize:12,color:"#bbb",lineHeight:1.6,fontStyle:"italic"}}>"{answers[answers.length-1]}"</p></div>}
+          <textarea rows={6} value={current} onChange={e=>setCurrent(e.target.value)} placeholder={t.freeWrite} disabled={loadingPrompt}
+            style={{width:"100%",border:"none",borderBottom:"1px solid #e5e5e5",padding:"10px 0",fontSize:13,lineHeight:1.8,resize:"none",background:"transparent",color:"#1a1a1a",fontFamily:"Georgia,serif",boxSizing:"border-box",opacity:loadingPrompt?0.4:1}}/>
+          <div style={{display:"flex",justifyContent:"flex-end",marginTop:24}}>
+            <button onClick={go} disabled={!current.trim()||loadingPrompt} style={{background:"#1a1a1a",color:"#fff",border:"none",borderRadius:8,padding:"10px 26px",fontSize:12,fontWeight:600,opacity:current.trim()&&!loadingPrompt?1:0.35,transition:"opacity 0.2s"}}>{step<2?t.next:t.done}</button>
+          </div>
+        </>
+      ):(
+        <div>
+          <p style={{fontSize:11,color:"#bbb",textTransform:"uppercase",letterSpacing:1,marginBottom:16}}>{t.beforeYouGo}</p>
+          {loadingRec?<p style={{fontSize:14,color:"#bbb"}}>{t.findingSomething}<Dots/></p>
+            :<div style={{borderLeft:`3px solid ${mood.color}`,paddingLeft:18,marginBottom:32}}><p style={{fontSize:14,lineHeight:1.8,color:"#333"}}>{recommendation}</p></div>}
+          {!loadingRec&&<button onClick={onSave} disabled={saving||saved} style={{background:saved?"#10b981":"#1a1a1a",color:"#fff",border:"none",borderRadius:8,padding:"10px 26px",fontSize:12,fontWeight:600,transition:"background 0.3s"}}>{saved?t.saved:saving?t.saving:t.save}</button>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function LockedView({ t, password, onSuccess, onReset }) {
+  const [input,setInput]=useState(""), [error,setError]=useState(false), [confirming,setConfirming]=useState(false);
+  const tryUnlock = () => { if(input===password){setError(false);onSuccess();}else{setError(true);setInput("");} };
+  if (confirming) return (
+    <div style={{paddingTop:20}}>
+      <h2 style={{fontSize:18,fontWeight:"bold",marginBottom:8}}>{t.areYouSure}</h2>
+      <p style={{color:"#aaa",fontSize:13,marginBottom:8,lineHeight:1.7}}>{t.areYouSureDesc}</p>
+      <p style={{color:"#ef4444",fontSize:12,marginBottom:32}}>{t.cannotUndo}</p>
+      <div style={{display:"flex",gap:12}}>
+        <button onClick={onReset} style={{background:"#ef4444",color:"#fff",border:"none",borderRadius:8,padding:"10px 22px",fontSize:12,fontWeight:600}}>{t.deleteEverything}</button>
+        <button onClick={()=>setConfirming(false)} style={{background:"none",border:"1px solid #e5e5e5",borderRadius:8,padding:"10px 22px",fontSize:12,color:"#aaa"}}>{t.cancel}</button>
+      </div>
+    </div>
+  );
+  return (
+    <div style={{paddingTop:20}}>
+      <h2 style={{fontSize:18,fontWeight:"bold",marginBottom:8}}>{t.locked}</h2>
+      <p style={{color:"#aaa",fontSize:13,marginBottom:32}}>{t.lockedDesc}</p>
+      <input type="password" value={input} onChange={e=>{setInput(e.target.value);setError(false);}} onKeyDown={e=>e.key==="Enter"&&tryUnlock()} placeholder={t.choosePassword}
+        style={{width:"100%",border:"none",borderBottom:`1px solid ${error?"#ef4444":"#e5e5e5"}`,padding:"10px 0",fontSize:14,fontFamily:"Georgia,serif",background:"transparent",color:"#1a1a1a",boxSizing:"border-box",marginBottom:8}}/>
+      {error&&<p style={{fontSize:12,color:"#ef4444",marginBottom:4}}>{t.wrongPassword}</p>}
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginTop:20}}>
+        <button onClick={tryUnlock} style={{background:"#1a1a1a",color:"#fff",border:"none",borderRadius:8,padding:"10px 26px",fontSize:12,fontWeight:600}}>{t.unlock}</button>
+        <button onClick={()=>setConfirming(true)} style={{background:"none",border:"none",fontSize:12,color:"#bbb",padding:0}}>{t.forgotPassword}</button>
+      </div>
+    </div>
+  );
+}
+
+function SetPasswordView({ t, onSet, onCancel }) {
+  const [pw,setPw]=useState(""), [confirm,setConfirm]=useState(""), [error,setError]=useState("");
+  const go = () => { if(pw.length<4){setError(t.passwordShort);return;} if(pw!==confirm){setError(t.passwordMismatch);return;} onSet(pw); };
+  return (
+    <div style={{paddingTop:20}}>
+      <h2 style={{fontSize:18,fontWeight:"bold",marginBottom:8}}>{t.createPassword}</h2>
+      <p style={{color:"#aaa",fontSize:13,marginBottom:32}}>{t.createPasswordDesc}</p>
+      <input type="password" value={pw} onChange={e=>{setPw(e.target.value);setError("");}} placeholder={t.choosePassword}
+        style={{width:"100%",border:"none",borderBottom:"1px solid #e5e5e5",padding:"10px 0",fontSize:14,fontFamily:"Georgia,serif",background:"transparent",color:"#1a1a1a",boxSizing:"border-box",marginBottom:20}}/>
+      <input type="password" value={confirm} onChange={e=>{setConfirm(e.target.value);setError("");}} onKeyDown={e=>e.key==="Enter"&&go()} placeholder={t.confirmPassword}
+        style={{width:"100%",border:"none",borderBottom:"1px solid #e5e5e5",padding:"10px 0",fontSize:14,fontFamily:"Georgia,serif",background:"transparent",color:"#1a1a1a",boxSizing:"border-box",marginBottom:8}}/>
+      {error&&<p style={{fontSize:12,color:"#ef4444",marginBottom:8}}>{error}</p>}
+      <div style={{display:"flex",gap:12,marginTop:20}}>
+        <button onClick={go} style={{background:"#1a1a1a",color:"#fff",border:"none",borderRadius:8,padding:"10px 26px",fontSize:12,fontWeight:600}}>{t.savePassword}</button>
+        <button onClick={onCancel} style={{background:"none",border:"1px solid #e5e5e5",borderRadius:8,padding:"10px 26px",fontSize:12,color:"#aaa"}}>{t.cancel}</button>
+      </div>
+    </div>
+  );
+}
+
+function HistoryView({ t, entries, loaded, password, onSetPassword, onRemovePassword, onDelete, lang }) {
+  const [confirmDelete,setConfirmDelete]=useState(null);
+  if (!loaded) return <p style={{color:"#bbb",fontSize:13}}>{t.loading}</p>;
+  return (
+    <div>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:28}}>
+        <h2 style={{fontSize:18,fontWeight:"bold"}}>{t.pastEntries}</h2>
+        {!password
+          ?<button onClick={onSetPassword} style={{background:"none",border:"1px solid #ebebeb",borderRadius:8,padding:"6px 14px",fontSize:11,color:"#aaa"}}>{t.setPassword}</button>
+          :<button onClick={onRemovePassword} style={{background:"none",border:"none",fontSize:11,color:"#bbb",padding:0}}>{t.removePassword}</button>}
+      </div>
+      {!entries.length?(
+        <div style={{color:"#bbb",fontSize:13}}>
+          <p style={{fontWeight:600,color:"#1a1a1a",marginBottom:6}}>{t.noEntries}</p>
+          <p>{t.noEntriesDesc}</p>
+        </div>
+      ):(
+        <div style={{display:"flex",flexDirection:"column",gap:28}}>
+          {entries.map(e=>(
+            <div key={e.id} style={{borderBottom:"1px solid #f0f0f0",paddingBottom:28}}>
+              <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}}>
+                <span style={{fontWeight:700,fontSize:14,color:e.color}}>{e.mood}</span>
+                <div style={{display:"flex",alignItems:"center",gap:14}}>
+                  <span style={{fontSize:11,color:"#bbb"}}>{new Date(e.date).toLocaleDateString(lang==="id"?"id-ID":"en-US",{month:"long",day:"numeric",year:"numeric"})}</span>
+                  {confirmDelete===e.id?(
+                    <span style={{display:"flex",gap:8,alignItems:"center"}}>
+                      <button onClick={()=>{onDelete(e.id);setConfirmDelete(null);}} style={{fontSize:11,color:"#ef4444",background:"none",border:"none",padding:0,fontFamily:"Georgia,serif"}}>{t.deleteEntry}</button>
+                      <button onClick={()=>setConfirmDelete(null)} style={{fontSize:11,color:"#bbb",background:"none",border:"none",padding:0,fontFamily:"Georgia,serif"}}>{t.cancel}</button>
+                    </span>
+                  ):(
+                    <button onClick={()=>setConfirmDelete(e.id)} style={{fontSize:11,color:"#ddd",background:"none",border:"none",padding:0,fontFamily:"Georgia,serif",transition:"color 0.2s"}}
+                    onMouseEnter={ev=>ev.currentTarget.style.color="#ef4444"} onMouseLeave={ev=>ev.currentTarget.style.color="#ddd"}>{t.deleteEntry}</button>
+                  )}
+                </div>
+              </div>
+              {e.prompts?.map((p,i)=>e.answers?.[i]&&(
+                <div key={i} style={{marginBottom:14}}>
+                  <p style={{fontSize:11,color:"#bbb",marginBottom:4}}>{p}</p>
+                  <p style={{fontSize:13,lineHeight:1.75,color:"#333"}}>{e.answers[i]}</p>
+                </div>
+              ))}
+              {e.recommendation&&(
+                <div style={{marginTop:16,borderLeft:`2px solid ${e.color}`,paddingLeft:14}}>
+                  <p style={{fontSize:11,color:"#bbb",marginBottom:4,textTransform:"uppercase",letterSpacing:0.8}}>{t.recommendation}</p>
+                  <p style={{fontSize:12,lineHeight:1.7,color:"#888",fontStyle:"italic"}}>{e.recommendation}</p>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function TrendsView({ t, entries, loaded, lang }) {
+  if (!loaded) return <p style={{color:"#bbb",fontSize:13}}>{t.loading}</p>;
+  if (entries.length<2) return <div style={{paddingTop:40,color:"#bbb",fontSize:13}}><p style={{fontWeight:600,color:"#1a1a1a",marginBottom:6}}>{t.notEnoughData}</p><p>{t.notEnoughDataDesc}</p></div>;
+  const chartData = [...entries].reverse().slice(-14).map(e=>({
+    date:new Date(e.date).toLocaleDateString(lang==="id"?"id-ID":"en-US",{month:"short",day:"numeric"}),
+    score:MOOD_SCORE[e.mood]||5, mood:e.mood,
+  }));
+  const freq={}; entries.forEach(e=>{freq[e.mood]=(freq[e.mood]||0)+1;});
+  const sorted=Object.entries(freq).sort((a,b)=>b[1]-a[1]);
+  const allMoods=MOODS[lang];
+  const topMood=allMoods.find(m=>m.label===sorted[0]?.[0]);
+  return (
+    <div>
+      <h2 style={{fontSize:18,fontWeight:"bold",marginBottom:28}}>{lang==="id"?"Tren Suasana Hati":"Mood Trends"}</h2>
+      <div style={{marginBottom:32}}>
+        <p style={{fontSize:11,color:"#bbb",marginBottom:16,textTransform:"uppercase",letterSpacing:1}}>{t.moodScore} — {Math.min(entries.length,14)} {t.entries}</p>
+        <LineChart data={chartData}/>
+      </div>
+      {topMood&&(
+        <div style={{marginBottom:32,paddingBottom:24,borderBottom:"1px solid #f0f0f0"}}>
+          <p style={{fontSize:11,color:"#bbb",marginBottom:8,textTransform:"uppercase",letterSpacing:1}}>{t.mostFrequent}</p>
+          <p style={{fontSize:20,fontWeight:"bold",color:topMood.color}}>{sorted[0][0]} <span style={{fontSize:13,fontWeight:"normal",color:"#bbb"}}>— {sorted[0][1]} {sorted[0][1]===1?t.time:t.times}</span></p>
+        </div>
+      )}
+      <div>
+        <p style={{fontSize:11,color:"#bbb",marginBottom:16,textTransform:"uppercase",letterSpacing:1}}>{t.allMoods}</p>
+        <div style={{display:"flex",flexDirection:"column",gap:12}}>
+          {sorted.map(([ml,count])=>{ const m=allMoods.find(x=>x.label===ml); return (
+            <div key={ml} style={{display:"flex",alignItems:"center",gap:12}}>
+              <span style={{width:90,fontSize:12,color:"#555",flexShrink:0}}>{ml}</span>
+              <div style={{flex:1,height:4,borderRadius:99,background:"#f5f5f5"}}><div style={{height:4,borderRadius:99,background:m?.color,width:`${(count/entries.length)*100}%`,transition:"width 0.5s"}}/></div>
+              <span style={{fontSize:11,color:"#bbb",width:16,textAlign:"right"}}>{count}</span>
+            </div>
+          );})}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── MAIN APP ───────────────────────────────────────────────────
+function App() {
+  const [apiKey,setApiKey]=useState(null);
+  const [lang,setLang]=useState(null);
+  const [view,setView]=useState("home");
+  const [mood,setMood]=useState(null);
+  const [prompts,setPrompts]=useState([]);
+  const [answers,setAnswers]=useState([]);
+  const [step,setStep]=useState(0);
+  const [entries,setEntries]=useState([]);
+  const [loaded,setLoaded]=useState(false);
+  const [saving,setSaving]=useState(false);
+  const [saved,setSaved]=useState(false);
+  const [loadingPrompt,setLoadingPrompt]=useState(false);
+  const [recommendation,setRecommendation]=useState("");
+  const [loadingRec,setLoadingRec]=useState(false);
+  const [password,setPassword]=useState(null);
+  const [historyUnlocked,setHistoryUnlocked]=useState(false);
+
+  const t = T[lang]||T.en;
+
+  useEffect(()=>{
+    const k=localStorage.getItem("diary_api_key"); if(k) setApiKey(k);
+    const l=localStorage.getItem("diary_lang"); if(l) setLang(l);
+  },[]);
+
+  useEffect(()=>{
+    if(!lang) return;
+    const r=storage.get(`diary_${lang}_v1`); if(r) try{setEntries(JSON.parse(r.value));}catch{}
+    const p=storage.get(`diary_${lang}_pw`); if(p) setPassword(p.value);
+    setLoaded(true);
+  },[lang]);
+
+  const persist = (data) => storage.set(`diary_${lang}_v1`, JSON.stringify(data));
+
+  const selectLang = (l) => {
+    localStorage.setItem("diary_lang",l);
+    setLang(l); setView("home"); setLoaded(false); setEntries([]); setPassword(null);
+  };
+
+  const selectMood = (m) => {
+    setMood(m); setAnswers([]); setPrompts([FIRST_PROMPT[lang][m.label]]); setStep(0); setRecommendation(""); setView("write");
+  };
+
+  const handleNext = async (cur) => {
+    const na=[...answers,cur]; setAnswers(na); setLoadingPrompt(true);
+    const history=prompts.map((p,i)=>`Q: ${p}\nA: ${na[i]||""}`).join("\n\n");
+    const isID=lang==="id";
+    const next=await callClaude(apiKey,
+      isID
+        ?`Kamu adalah pemandu jurnal yang penuh empati. Pengguna sedang merasa ${mood.label}. Buat SATU pertanyaan lanjutan yang membangun dari jawaban terakhir pengguna, menggali lebih dalam, seperti teman yang peduli, satu kalimat max 20 kata, dalam Bahasa Indonesia natural. Hanya keluarkan pertanyaannya.`
+        :`You are a thoughtful journaling guide. The user feels ${mood.label}. Generate ONE follow-up question that builds on what they just said, goes deeper, feels like a caring friend, single sentence under 20 words. Only output the question.`,
+      `Mood: ${mood.label}\n\nConversation:\n${history}\n\nNext question.`
+    );
+    setPrompts(p=>[...p,next||"How did that make you feel?"]); setLoadingPrompt(false); setStep(s=>s+1);
+  };
+
+  const handleFinish = async (last) => {
+    const fa=[...answers,last]; setAnswers(fa); setLoadingRec(true);
+    const history=prompts.map((p,i)=>`Q: ${p}\nA: ${fa[i]||""}`).join("\n\n");
+    const isID=lang==="id";
+    const rec=await callClaude(apiKey,
+      isID
+        ?`Kamu pemandu produktivitas yang hangat. Sarankan SATU tindakan produktif kecil (5-20 menit) yang relevan dengan kondisi emosional pengguna. Tanpa poin atau daftar. Maks 2 kalimat. Bahasa Indonesia natural.`
+        :`You are a warm productivity guide. Suggest ONE small productive action (5-20 min) relevant to the user's emotional state. No bullets. 2 sentences max. Warm, human tone.`,
+      `Mood: ${mood.label}\n\nEntries:\n${history}\n\nSuggest one small action.`
+    );
+    setRecommendation(rec||"Take a few deep breaths and drink a glass of water."); setLoadingRec(false);
+  };
+
+  const handleSave = () => {
+    setSaving(true);
+    const entry={id:Date.now(),mood:mood.label,color:mood.color,prompts,answers,recommendation,date:new Date().toISOString()};
+    const next=[entry,...entries]; setEntries(next); persist(next);
+    setSaving(false); setSaved(true);
+    setTimeout(()=>{setSaved(false);setView("home");},1200);
+  };
+
+  const handleDeleteEntry = (id) => { const next=entries.filter(e=>e.id!==id); setEntries(next); persist(next); };
+
+  const handleSetPassword = (pw) => {
+    storage.set(`diary_${lang}_pw`,pw);
+    setPassword(pw); setHistoryUnlocked(true); setView("history");
+  };
+
+  const handleRemovePassword = () => { storage.delete(`diary_${lang}_pw`); setPassword(null); setHistoryUnlocked(false); };
+
+  const handleHardReset = () => {
+    storage.delete(`diary_${lang}_pw`); storage.delete(`diary_${lang}_v1`);
+    setPassword(null); setHistoryUnlocked(false); setEntries([]); setView("home");
+  };
+
+  const goToHistory = () => { if(!password) setView("history"); else{setHistoryUnlocked(false);setView("locked");} };
+  const isHistoryActive = ["history","locked","setpassword"].includes(view);
+
+  if (!apiKey) return <ApiKeySetup onSet={(k)=>{localStorage.setItem("diary_api_key",k);setApiKey(k);}}/>;
+  if (!lang)   return <LangSelect onSelect={selectLang}/>;
+
+  return (
+    <div style={{minHeight:"100vh",background:"#fff",color:"#1a1a1a",fontFamily:"Georgia,serif"}}>
+      <div style={{borderBottom:"1px solid #f0f0f0",padding:"18px 32px",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+        <span onClick={()=>setView("home")} style={{cursor:"pointer",fontWeight:"bold",fontSize:15,letterSpacing:1}}>{t.appName}</span>
+        <div style={{display:"flex",gap:24,alignItems:"center"}}>
+          <button onClick={goToHistory} style={{background:"none",border:"none",fontSize:13,color:isHistoryActive?"#1a1a1a":"#aaa",fontWeight:isHistoryActive?"bold":"normal",borderBottom:isHistoryActive?"1px solid #1a1a1a":"1px solid transparent",paddingBottom:2,transition:"all 0.2s"}}>{t.history}</button>
+          <button onClick={()=>setView("trends")} style={{background:"none",border:"none",fontSize:13,color:view==="trends"?"#1a1a1a":"#aaa",fontWeight:view==="trends"?"bold":"normal",borderBottom:view==="trends"?"1px solid #1a1a1a":"1px solid transparent",paddingBottom:2,transition:"all 0.2s"}}>{t.trends}</button>
+          <button onClick={()=>{setLang(null);setView("home");setEntries([]);setPassword(null);}} style={{background:"none",border:"none",fontSize:11,color:"#bbb",padding:0}}>{lang==="en"?"EN":"ID"}</button>
+          <button onClick={()=>{localStorage.removeItem("diary_api_key");setApiKey(null);}} style={{background:"none",border:"none",fontSize:11,color:"#bbb",padding:0}} title="Change API key">API</button>
+        </div>
+      </div>
+      <div style={{maxWidth:460,margin:"0 auto",padding:"40px 24px 60px"}}>
+        {view==="home"        && <HomeView t={t} moods={MOODS[lang]} onSelect={selectMood}/>}
+        {view==="write"       && <WriteView t={t} mood={mood} prompts={prompts} answers={answers} step={step} onNext={handleNext} onFinish={handleFinish} onSave={handleSave} saving={saving} saved={saved} loadingPrompt={loadingPrompt} recommendation={recommendation} loadingRec={loadingRec} onBack={()=>setView("home")} lang={lang}/>}
+        {view==="history"     && <HistoryView t={t} entries={entries} loaded={loaded} password={password} onSetPassword={()=>setView("setpassword")} onRemovePassword={handleRemovePassword} onDelete={handleDeleteEntry} lang={lang}/>}
+        {view==="locked"      && <LockedView t={t} password={password} onSuccess={()=>{setHistoryUnlocked(true);setView("history");}} onReset={handleHardReset}/>}
+        {view==="setpassword" && <SetPasswordView t={t} onSet={handleSetPassword} onCancel={()=>setView("history")}/>}
+        {view==="trends"      && <TrendsView t={t} entries={entries} loaded={loaded} lang={lang}/>}
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
